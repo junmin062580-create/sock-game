@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>양말 짝 맞추기 게임</title>
+<style>
+  body {
+    font-family: 'Apple SD Gothic Neo', sans-serif;
+    text-align: center;
+    background-color: #1f2227;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* 시작 페이지 화면 */
+  #start-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    padding: 20px;
+    box-sizing: border-box;
+  }
+  .start-box {
+    background-color: #eec626;
+    padding: 40px 50px;
+    border-radius: 24px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+    max-width: 400px;
+    width: 100%;
+  }
+  .start-icon {
+    font-size: 64px;
+    margin-bottom: 10px;
+  }
+  #start-screen h1 {
+    color: #333;
+    margin: 10px 0;
+    font-size: 28px;
+  }
+  #start-screen p {
+    color: #666;
+    font-size: 16px;
+    line-height: 1.5;
+    margin-bottom: 30px;
+  }
+  .start-btn {
+    padding: 15px 36px;
+    font-size: 18px;
+    font-weight: bold;
+    background-color: #eb4e1b;
+    color: white;
+    border: none;
+    border-radius: 14px;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(255, 159, 67, 0.35);
+    transition: transform 0.15s, background-color 0.15s;
+  }
+  .start-btn:hover {
+    background-color: #f38b2b;
+    transform: translateY(-2px);
+  }
+
+  /* 실제 게임 화면 (처음엔 숨김) */
+  #game-screen {
+    display: none;
+    padding-bottom: 40px;
+  }
+  #game-screen h1 {
+    color: #eb4e1b;
+    margin-top: 15px;
+  }
+  .info {
+    font-size: 18px;
+    margin-bottom: 20px;
+    color: #555;
+  }
+  .board {
+    display: grid;
+    grid-template-columns: repeat(4, 100px);
+    gap: 12px;
+    justify-content: center;
+    margin: 0 auto;
+  }
+  .card {
+    width: 100px;
+    height: 120px;
+    background-color: #ff9f43;
+    border-radius: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 40px;
+    cursor: pointer;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    transition: transform 0.2s, background-color 0.2s;
+    user-select: none;
+    overflow: hidden;
+  }
+  .card img {
+    width: 80%;
+    height: 80%;
+    object-fit: contain;
+    transform: none;
+  }
+  .card.flipped {
+    background-color: #ffffff;
+    cursor: default;
+    border: 2px solid #ff9f43;
+    transform: none;
+  }
+  .card.matched {
+    background-color: #e3fcef;
+    border: 2px solid #2ecc71;
+  }
+  .game-btn {
+    margin-top: 25px;
+    padding: 12px 24px;
+    font-size: 16px;
+    background-color: #333;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .game-btn:hover {
+    background-color: #555;
+  }
+</style>
+</head>
+<body>
+
+  <!-- 1. 시작 페이지 -->
+  <div id="start-screen">
+    <div class="start-box">
+      <div class="start-icon">🧦</div>
+      <h1>양말 짝 맞추기</h1>
+      <p>뒤집힌 카드 속 똑같은 양말 짝을 찾아보세요!<br>최소 횟수로 모두 맞추면 성공입니다.</p>
+      <button class="start-btn" onclick="startGame()">게임 시작하기</button>
+    </div>
+  </div>
+
+  <!-- 2. 실제 게임 화면 -->
+  <div id="game-screen">
+    <h1>🧦 양말 짝 맞추기 🧦</h1>
+    <div class="info">시도 횟수: <span id="moves">0</span>번</div>
+    <div class="board" id="board"></div>
+    <button class="game-btn" onclick="initGame()">다시 시작</button>
+  </div>
+
+<script>
+  const sockImages = [
+    'sock1.PNG',
+    'sock2.PNG',
+    'sock3.PNG',
+    'sock4.PNG',
+    'sock5.PNG',
+    'sock6.PNG'
+  ];
+
+  let cards = [];
+  let flippedCards = [];
+  let matchedCount = 0;
+  let moves = 0;
+  let isLocked = false;
+
+  // 시작하기 버튼 눌렀을 때 실행
+  function startGame() {
+    document.getElementById('start-screen').style.display = 'none';
+    document.getElementById('game-screen').style.display = 'block';
+    initGame();
+  }
+
+  function initGame() {
+    const board = document.getElementById('board');
+    board.innerHTML = '';
+    flippedCards = [];
+    matchedCount = 0;
+    moves = 0;
+    isLocked = false;
+    document.getElementById('moves').innerText = moves;
+
+    cards = [...sockImages, ...sockImages].sort(() => Math.random() - 0.5);
+
+    cards.forEach((imgSrc) => {
+      const card = document.createElement('div');
+      card.classList.add('card');
+      card.dataset.img = imgSrc;
+      card.innerText = '❓';
+      card.addEventListener('click', () => flipCard(card));
+      board.appendChild(card);
+    });
+  }
+
+  function flipCard(card) {
+    if (isLocked || card.classList.contains('flipped') || card.classList.contains('matched')) return;
+
+    card.classList.add('flipped');
+    card.innerHTML = `<img src="${card.dataset.img}" alt="양말 이미지">`;
+    flippedCards.push(card);
+
+    if (flippedCards.length === 2) {
+      moves++;
+      document.getElementById('moves').innerText = moves;
+      checkMatch();
+    }
+  }
+
+  function checkMatch() {
+    isLocked = true;
+    const [card1, card2] = flippedCards;
+
+    if (card1.dataset.img === card2.dataset.img) {
+      card1.classList.add('matched');
+      card2.classList.add('matched');
+      matchedCount += 2;
+      flippedCards = [];
+      isLocked = false;
+
+      if (matchedCount === cards.length) {
+        setTimeout(() => alert(`축하합니다! ${moves}번 만에 모든 양말 짝을 맞췄어요!`), 300);
+      }
+    } else {
+      setTimeout(() => {
+        card1.classList.remove('flipped');
+        card2.classList.remove('flipped');
+        card1.innerText = '❓';
+        card2.innerText = '❓';
+        flippedCards = [];
+        isLocked = false;
+      }, 800);
+    }
+  }
+</script>
+</body>
+</html>
